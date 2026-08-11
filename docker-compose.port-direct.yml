@@ -1,0 +1,95 @@
+services:
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    command: ["--transaction-isolation=READ-COMMITTED","--binlog-expire-logs-seconds=2592000"]
+    environment:
+      - MARIADB_ROOT_PASSWORD=`]P[|L:]tUGFVxGcq3%bZa$H
+      - MARIADB_USER=nextcloud
+      - MARIADB_PASSWORD=SUBSTITUA_PELA_SENHA_REAL
+      - MARIADB_DATABASE=nextcloud
+    volumes:
+      - db:/var/lib/mysql
+      - /root/nextcloud/secrets:/host-secrets:ro
+    networks:
+      - nextcloud-net
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server","--requirepass", "SUBSTITUA_PELA_SENHA_REAL"]
+    volumes:
+      - redis:/data
+    networks:
+      - nextcloud-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    image: nextcloud:29-apache
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_started
+      redis:
+        condition: service_healthy
+    environment:
+      - MYSQL_HOST=db
+      - MYSQL_DATABASE=nextcloud
+      - MYSQL_USER=nextcloud
+      - MYSQL_PASSWORD=SUBSTITUA_PELA_SENHA_REAL
+      - REDIS_HOST=redis
+      - REDIS_HOST_PASSWORD=SUBSTITUA_PELA_SENHA_REAL
+      - OVERWRITEPROTOCOL=http
+      - TRUSTED_DOMAINS=notebook,localhost,127.0.0.1,192.168.0.200,100.68.182.27
+      - NEXTCLOUD_ADMIN_USER=admin
+      - NEXTCLOUD_ADMIN_PASSWORD=SUBSTITUA_PELA_SENHA_REAL
+      - PHP_MEMORY_LIMIT=512M
+      - PHP_UPLOAD_LIMIT=10G
+    volumes:
+      - nextcloud:/var/www/html
+      - apps:/var/www/html/custom_apps
+      - config:/var/www/html/config
+      - data:/var/www/html/data
+      - /mnt/nextcloud-data:/var/www/html/data
+    networks:
+      - nextcloud-net
+    ports:
+      - "127.0.0.1:8080:80"
+
+  cron:
+    image: nextcloud:29-apache
+    restart: unless-stopped
+    entrypoint: /cron.sh
+    depends_on:
+      - app
+    environment:
+      - MYSQL_HOST=db
+      - MYSQL_DATABASE=nextcloud
+      - MYSQL_USER=nextcloud
+      - MYSQL_PASSWORD=SUBSTITUA_PELA_SENHA_REAL
+      - REDIS_HOST=redis
+      - REDIS_HOST_PASSWORD=SUBSTITUA_PELA_SENHA_REAL
+      - PHP_MEMORY_LIMIT=512M
+    volumes:
+      - nextcloud:/var/www/html
+      - apps:/var/www/html/custom_apps
+      - config:/var/www/html/config
+      - data:/var/www/html/data
+      - /mnt/nextcloud-data:/var/www/html/data
+    networks:
+      - nextcloud-net
+
+volumes:
+  db:
+  redis:
+  nextcloud:
+  apps:
+  config:
+  data:
+
+networks:
+  nextcloud-net:

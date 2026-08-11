@@ -1,0 +1,97 @@
+{
+  "name": "Nextcloud Backup + Telegram Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "cronExpression": "0 2 * * *"
+      },
+      "name": "Cron Trigger",
+      "type": "n8n-nodes-base.cron"
+    },
+    {
+      "parameters": {
+        "command": "bash /root/nextcloud/scripts/backup-nextcloud.sh backup",
+        "host": "localhost",
+        "port": 22,
+        "authentication": "privateKey",
+        "privateKey": "COLOQUE_SUA_CHAVE_AQUI",
+        "user": "root"
+      },
+      "name": "Run Backup",
+      "type": "n8n-nodes-base.ssh"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.exitCode }}",
+              "operation": "equals",
+              "value2": "0"
+            }
+          ]
+        }
+      },
+      "name": "Check Success",
+      "type": "n8n-nodes-base.if"
+    },
+    {
+      "parameters": {
+        "text": "✅ Backup Nextcloud concluído\n\n📁 Dados: espelhados para /backup/mirror\n🗄️ Banco: dump salvo em /backup\n📦 Restic: snapshot criado\n🕐 {{ $now }}",
+        "chatId": "SUBSTITUA_PELO_CHAT_ID"
+      },
+      "name": "Success Telegram",
+      "type": "n8n-nodes-base.telegram"
+    },
+    {
+      "parameters": {
+        "text": "❌ ERRO no backup Nextcloud\n\n🔍 Verifique o log: /var/log/backup-nextcloud.log\n🕐 {{ $now }}",
+        "chatId": "SUBSTITUA_PELO_CHAT_ID"
+      },
+      "name": "Failure Telegram",
+      "type": "n8n-nodes-base.telegram"
+    }
+  ],
+  "connections": {
+    "Cron Trigger": {
+      "main": [
+        [
+          {
+            "node": "Run Backup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Backup": {
+      "main": [
+        [
+          {
+            "node": "Check Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Success": {
+      "main": [
+        [
+          {
+            "node": "Success Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failure Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
