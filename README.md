@@ -16,7 +16,9 @@ Projeto de Nextcloud containerizado com backup automatizado e alertas via Telegr
 │   ├── setup-nextcloud-disks.sh      # Formatação de discos
 │   └── write-mycnf.py                # Gera .my.cnf para MariaDB
 ├── n8n-workflow-backup-telegram.json  # Workflow do n8n
-└── n8n-backup-telegram.md             # Documentação da integração
+├── n8n-backup-telegram.md             # Documentação da integração
+└── docs/
+    └── android-upload-troubleshooting.md # Checklist de upload no app Android
 ```
 
 ## Requisitos
@@ -91,6 +93,10 @@ crontab -l
 - Nextcloud: `http://<IP>:8080`
 - n8n: `http://<IP>:5678`
 - Admin: `admin` / `<sua senha>`
+
+## Troubleshooting
+
+- [Upload de fotos no app Nextcloud Android](docs/android-upload-troubleshooting.md): diagnóstico para fila em `aguardando para enviar`, falha de upload, logs `PUT/MOVE`, Tailscale/VPN, permissões Android e recriação da sessão do app.
 
 ## Segurança
 
